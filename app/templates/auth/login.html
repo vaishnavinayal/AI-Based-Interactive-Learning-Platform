@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card" id="login-card">
+    <div class="auth-header">
+      <div class="auth-logo">🧠</div>
+      <h1>Welcome back</h1>
+      <p>Sign in to continue your learning journey</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.login') }}" id="login-form">
+      <div class="form-group">
+        <label class="form-label" for="username">Username</label>
+        <input
+          class="form-control"
+          type="text"
+          id="username"
+          name="username"
+          placeholder="Enter your username"
+          autocomplete="username"
+          required />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input
+          class="form-control"
+          type="password"
+          id="password"
+          name="password"
+          placeholder="Enter your password"
+          autocomplete="current-password"
+          required />
+      </div>
+
+      <div class="form-group">
+        <label class="remember-row">
+          <input type="checkbox" name="remember" id="remember" />
+          Keep me signed in
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;" id="btn-login">
+        Sign In &nbsp;→
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      Don't have an account?
+      <a href="{{ url_for('auth.register') }}" id="link-register">Create one</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

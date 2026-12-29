@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ topic.name }}{% endblock %}
+
+{% block content %}
+<div class="container explanation-wrap">
+  <!-- Breadcrumb -->
+  <div class="page-header">
+    <div class="breadcrumb">
+      <a href="{{ url_for('learn.topics') }}">Topics</a>
+      <span>›</span>
+      <span>{{ topic.name }}</span>
+    </div>
+    <h1 style="background: {{ topic.gradient }}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
+      {{ explanation.title }}
+    </h1>
+  </div>
+
+  <!-- Hero overview block -->
+  <div
+    class="explanation-hero"
+    style="background: {{ topic.gradient }}; position: relative;"
+    id="explanation-hero"
+  >
+    <div style="position: relative; z-index: 1; max-width: 680px;">
+      <p class="overview">{{ explanation.overview }}</p>
+    </div>
+    <div class="hero-icon" aria-hidden="true">{{ topic.icon }}</div>
+    <!-- dim overlay -->
+    <div style="position:absolute;inset:0;background:rgba(0,0,0,0.35);border-radius:inherit;z-index:0;"></div>
+  </div>
+
+  <!-- Key Concepts -->
+  <div class="concepts-section" id="concepts-section">
+    <div class="section-title">📌 Key Concepts</div>
+    <div class="concept-grid">
+      {% for concept in explanation.key_concepts %}
+      <div class="concept-card" id="concept-{{ loop.index }}">
+        <div class="concept-name">
+          <span style="color: {{ topic.color }};">◆</span>
+          {{ concept.name }}
+        </div>
+        <p>{{ concept.explanation }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Info grid: real world use + analogy -->
+  <div class="info-grid" id="info-grid">
+    <div class="info-card" id="card-real-world">
+      <div class="info-card-label">
+        <span style="font-size:1rem;">🌍</span> Real-World Applications
+      </div>
+      <p>{{ explanation.real_world_use }}</p>
+    </div>
+    <div class="info-card" id="card-analogy">
+      <div class="info-card-label">
+        <span style="font-size:1rem;">💡</span> Simple Analogy
+      </div>
+      <p>{{ explanation.analogy }}</p>
+    </div>
+  </div>
+
+  <!-- Subtopics covered -->
+  <div id="subtopics-section">
+    <div class="section-title">🗂 Subtopics Covered</div>
+    <div class="subtopics-row">
+      {% for sub in explanation.subtopics %}
+      <span class="subtopic-chip">{{ sub }}</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Admin-uploaded Study Materials -->
+  {% if materials %}
+  <div class="materials-section" id="study-materials-section">
+    <div class="section-title">
+      📁 Study Materials
+      <span style="color: var(--text-muted); font-size: 0.8rem; font-weight: 500;">
+        ({{ materials | length }} file{{ 's' if materials | length != 1 }})
+      </span>
+    </div>
+    <div class="materials-list" id="materials-list">
+      {% for mat in materials %}
+      <div class="material-row" id="material-{{ mat.id }}">
+        <span class="mat-row-icon">{{ mat.icon }}</span>
+        <div class="mat-row-info">
+          <div class="mat-row-title">{{ mat.title }}</div>
+          <div class="mat-row-meta">
+            {{ mat.file_type.upper() }} · {{ mat.size_display }}
+            {% if mat.description %}· {{ mat.description }}{% endif %}
+          </div>
+        </div>
+        <div class="mat-row-btns">
+          <a href="{{ url_for('admin.view_material', material_id=mat.id) }}"
+             target="_blank"
+             class="btn btn-outline btn-sm"
+             id="mat-view-{{ mat.id }}">
+            👁 View
+          </a>
+          <a href="{{ url_for('admin.download_material', material_id=mat.id) }}"
+             class="btn btn-ghost btn-sm"
+             id="mat-dl-{{ mat.id }}">
+            ⬇ Download
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% if current_user.is_admin %}
+    <div style="margin-top: 14px;">
+      <a href="{{ url_for('admin.manage', topic_id=topic.id) }}"
+         class="btn btn-outline btn-sm"
+         id="admin-upload-more-link">
+        ⬆️ Upload more materials
+      </a>
+    </div>
+    {% endif %}
+  </div>
+  {% elif current_user.is_admin %}
+  <div class="materials-section" id="study-materials-section-empty">
+    <div class="section-title">📁 Study Materials</div>
+    <div style="color: var(--text-muted); font-size: 0.9rem; padding: 10px 0;">
+      No materials uploaded yet for this topic.
+      <a href="{{ url_for('admin.manage', topic_id=topic.id) }}"
+         style="color: var(--accent-light);">Upload now →</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Quiz CTA -->
+  <div class="quiz-cta" id="quiz-cta">
+    <div class="quiz-cta-text">
+      <h3>Ready to test your knowledge?</h3>
+      <p>Take a 10-question AI-generated quiz on <strong>{{ topic.name }}</strong></p>
+    </div>
+    <a
+      href="{{ url_for('quiz.start_quiz', topic_id=topic.id) }}"
+      class="btn btn-primary btn-lg"
+      id="btn-take-quiz"
+      onclick="document.getElementById('quiz-load-overlay').style.display='flex'"
+    >
+      ⚡ Start Quiz
+    </a>
+  </div>
+</div>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="quiz-load-overlay" style="display:none;">
+  <div class="spinner"></div>
+  <p class="loading-text">🤖 Generating 10 quiz questions with AI…</p>
+  <p style="color: var(--text-muted); font-size: 0.85rem;">Sit tight, this takes ~10 seconds</p>
+</div>
+{% endblock %}

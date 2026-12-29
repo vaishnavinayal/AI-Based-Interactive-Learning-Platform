@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Panel{% endblock %}
+
+{% block content %}
+<div class="container dashboard-wrap">
+  <div class="page-header" style="margin-bottom: 20px;">
+    <h1>⚙️ System Administration</h1>
+    <p>Global platform view for administrative users only.</p>
+  </div>
+
+  <div class="stats-grid" style="margin-bottom: 30px;">
+    <div class="stat-card">
+      <div class="stat-value" style="color: var(--accent-light);">{{ total_users }}</div>
+      <div class="stat-label">Total Users</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" style="color: var(--purple);">{{ total_attempts }}</div>
+      <div class="stat-label">Total Questions Answered</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" style="color: {% if avg_accuracy >= 75 %}var(--success){% elif avg_accuracy >= 50 %}var(--warning){% else %}var(--danger){% endif %};">
+        {{ avg_accuracy }}%
+      </div>
+      <div class="stat-label">Global Average Accuracy</div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 30px;">
+    
+    <!-- Users List -->
+    <div class="card" style="padding: 0; overflow: hidden; align-self: flex-start;">
+      <div style="padding: 20px; background: var(--bg-card-alt); border-bottom: 1px solid var(--border);">
+        <h3 style="margin: 0;">Registered Users</h3>
+      </div>
+      <div style="max-height: 400px; overflow-y: auto;">
+        <table class="recent-table" style="margin: 0; width: 100%;">
+          <thead>
+            <tr>
+              <th style="padding-left: 20px;">ID</th>
+              <th>Username</th>
+              <th style="padding-right: 20px;">Joined</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td style="padding-left: 20px; color: var(--text-muted);">{{ u.id }}</td>
+              <td style="font-weight: 600;">{{ u.username }}</td>
+              <td style="padding-right: 20px; color: var(--text-muted); font-size: 0.8rem;">{{ u.created_at.strftime('%b %d, %Y') }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Recent Attempts List -->
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div style="padding: 20px; background: var(--bg-card-alt); border-bottom: 1px solid var(--border);">
+        <h3 style="margin: 0;">System Attempts Log <span style="font-size: 0.8rem; font-weight: 500; color: var(--text-muted);">(Latest 100)</span></h3>
+      </div>
+      <div style="max-height: 400px; overflow-y: auto;">
+        <table class="recent-table" style="margin: 0; width: 100%;">
+          <thead>
+            <tr>
+              <th style="padding-left: 20px;">User</th>
+              <th>Result</th>
+              <th>Topic</th>
+              <th style="padding-right: 20px;">Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in attempts %}
+            <tr>
+              <td style="padding-left: 20px; font-weight: 600; color: var(--accent-light);">{{ a.user.username }}</td>
+              <td>
+                {% if a.is_correct %}
+                <span class="badge badge-strong">Correct</span>
+                {% else %}
+                <span class="badge badge-weak">Incorrect</span>
+                {% endif %}
+              </td>
+              <td style="color: var(--text-secondary);">{{ a.topic }} <span style="opacity:0.5">({{ a.subtopic }})</span></td>
+              <td style="padding-right: 20px; color: var(--text-muted); font-size: 0.8rem;">{{ a.timestamp.strftime('%b %d, %I:%M%p') }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+  </div>
+</div>
+{% endblock %}

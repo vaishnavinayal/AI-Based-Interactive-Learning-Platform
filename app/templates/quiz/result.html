@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+
+{% block title %}Result — {{ topic_name }}{% endblock %}
+
+{% block content %}
+<div class="container result-page-wrap">
+  <div class="page-header">
+    <div class="breadcrumb">
+      <a href="{{ url_for('learn.topics') }}">Topics</a>
+      <span>›</span>
+      <span>{{ topic_name }}</span>
+      <span>›</span>
+      <span>Result</span>
+    </div>
+    <h1>Quiz Result</h1>
+  </div>
+
+  <!-- Score Hero -->
+  <div class="score-hero" id="score-hero">
+    <div class="score-circle {% if percentage >= 75 %}great{% elif percentage >= 50 %}good{% else %}poor{% endif %}" id="score-circle">
+      <span>{{ percentage }}%</span>
+      <span class="score-label">score</span>
+    </div>
+    <h2>
+      {% if percentage >= 75 %}
+        🎉 Excellent Work!
+      {% elif percentage >= 50 %}
+        👍 Good Effort!
+      {% else %}
+        📚 Keep Practicing!
+      {% endif %}
+    </h2>
+    <p>
+      You scored <strong style="color: var(--text-primary);">{{ score }} out of {{ total }}</strong> on <strong style="color: var(--text-primary);">{{ topic_name }}</strong>
+    </p>
+  </div>
+
+  <!-- Summary Stats -->
+  <div class="result-summary" id="result-summary">
+    <div class="summary-stat">
+      <div class="summary-stat-value" style="color: var(--success);">{{ score }}</div>
+      <div class="summary-stat-label">Correct ✅</div>
+    </div>
+    <div class="summary-stat">
+      <div class="summary-stat-value" style="color: var(--danger);">{{ total - score }}</div>
+      <div class="summary-stat-label">Incorrect ❌</div>
+    </div>
+    <div class="summary-stat">
+      <div class="summary-stat-value" style="color: var(--accent-light);">{{ total }}</div>
+      <div class="summary-stat-label">Total Questions</div>
+    </div>
+  </div>
+
+  <!-- Explain My Mistake section -->
+  {% set wrong_answers = results | selectattr('is_correct', 'equalto', false) | list %}
+  {% if wrong_answers %}
+  <div class="mistakes-section" id="mistakes-section">
+    <div class="section-title">🔍 Explain My Mistake</div>
+    <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.9rem;">
+      Click on any question below to see why your answer was wrong and what the correct reasoning is.
+    </p>
+
+    {% for result in results %}
+      {% if not result.is_correct %}
+      <div class="mistake-item" id="mistake-{{ loop.index }}">
+        <div class="mistake-header" onclick="toggleMistake(this)">
+          <div class="mistake-q">
+            <span class="subtopic-tag" style="margin-bottom: 6px; display: inline-flex;">{{ result.subtopic }}</span><br/>
+            {{ result.question }}
+          </div>
+          <span class="mistake-status">❌</span>
+        </div>
+        <div class="mistake-body" id="mistake-body-{{ loop.index }}">
+          <!-- User's wrong answer -->
+          <div class="answer-row wrong">
+            <span class="answer-icon">❌</span>
+            <div>
+              <div class="answer-label">Your Answer</div>
+              <div class="answer-text">
+                {% if result.user_answer and result.user_answer in result.options %}
+                  <strong>({{ result.user_answer }})</strong> {{ result.options[result.user_answer] }}
+                {% elif result.user_answer %}
+                  {{ result.user_answer }}
+                {% else %}
+                  <em>Not answered</em>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Correct answer -->
+          <div class="answer-row right">
+            <span class="answer-icon">✅</span>
+            <div>
+              <div class="answer-label">Correct Answer</div>
+              <div class="answer-text">
+                <strong>({{ result.correct_answer }})</strong>
+                {% if result.correct_answer in result.options %}
+                  {{ result.options[result.correct_answer] }}
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Explanation -->
+          <div class="explanation-box">
+            <div class="answer-label" style="margin-bottom: 8px;">
+              💡 &nbsp;<strong style="color: var(--accent-light);">Explanation</strong>
+            </div>
+            <p>{{ result.explanation }}</p>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Correct answers (collapsible list) -->
+  {% set right_answers = results | selectattr('is_correct') | list %}
+  {% if right_answers %}
+  <div style="margin-bottom: 32px;" id="correct-section">
+    <div class="section-title">✅ Questions You Got Right</div>
+    {% for result in results %}
+      {% if result.is_correct %}
+      <div class="correct-item">
+        <span class="correct-indicator">✅</span>
+        <div>
+          <div class="correct-q">{{ result.question }}</div>
+          <div style="font-size: 0.8rem; color: var(--success); margin-top: 4px; font-weight: 600;">
+            {{ result.correct_answer }}: {{ result.options.get(result.correct_answer, '') }}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Actions -->
+  <div class="result-actions" id="result-actions">
+    <a href="{{ url_for('quiz.start_quiz', topic_id=topic_id) }}" class="btn btn-primary" id="btn-retake">
+      🔄 Retake Quiz
+    </a>
+    <a href="{{ url_for('learn.explanation', topic_id=topic_id) }}" class="btn btn-outline" id="btn-review">
+      📖 Review Explanation
+    </a>
+    <a href="{{ url_for('dashboard.dashboard') }}" class="btn btn-ghost" id="btn-dashboard">
+      📊 View Dashboard
+    </a>
+    <a href="{{ url_for('learn.topics') }}" class="btn btn-ghost" id="btn-topics">
+      🏠 All Topics
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function toggleMistake(header) {
+    const body = header.nextElementSibling;
+    body.classList.toggle('open');
+    const icon = header.querySelector('.mistake-status');
+    if (icon) icon.textContent = body.classList.contains('open') ? '🔼' : '❌';
+  }
+
+  // Auto-open first mistake for better UX
+  document.addEventListener('DOMContentLoaded', () => {
+    const firstHeader = document.querySelector('.mistake-header');
+    if (firstHeader) toggleMistake(firstHeader);
+  });
+</script>
+{% endblock %}

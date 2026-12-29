@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="LearnAI — AI-powered interactive learning platform for Computer Science topics with smart quizzes and a confusion heatmap." />
+  <title>{% block title %}LearnAI{% endblock %} · AI Learning Platform</title>
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+
+  <!-- Chart.js (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+  <!-- ── Navbar ──────────────────────────────────────────── -->
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="{{ url_for('learn.index') }}" class="navbar-brand" id="nav-brand">
+        <svg class="brand-logo" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="url(#brandGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; filter: drop-shadow(0 2px 8px rgba(168,85,247,0.4));">
+          <defs>
+            <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#818cf8"/>
+              <stop offset="100%" stop-color="#c084fc"/>
+            </linearGradient>
+          </defs>
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          <path d="M12 8V4"></path>
+          <circle cx="12" cy="3" r="1" fill="#c084fc" stroke="none"></circle>
+          <path d="M16 11l2-2"></path>
+          <circle cx="18" cy="9" r="1" fill="#818cf8" stroke="none"></circle>
+          <path d="M8 11L6 9"></path>
+          <circle cx="6" cy="9" r="1" fill="#818cf8" stroke="none"></circle>
+        </svg>
+        LearnAI
+      </a>
+
+      <div class="navbar-links">
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('learn.index') }}"
+             id="nav-home"
+             {% if request.endpoint == 'learn.index' %}class="active"{% endif %}>
+            🏠 Home
+          </a>
+          <a href="{{ url_for('learn.topics') }}"
+             id="nav-topics"
+             {% if request.endpoint and 'learn' in request.endpoint and request.endpoint != 'learn.index' %}class="active"{% endif %}>
+            📚 Topics
+          </a>
+          <a href="{{ url_for('dashboard.leaderboard') }}"
+             id="nav-leaderboard"
+             {% if request.endpoint == 'dashboard.leaderboard' %}class="active"{% endif %}>
+            🏆 Leaderboard
+          </a>
+          <a href="{{ url_for('dashboard.dashboard') }}"
+             id="nav-dashboard"
+             {% if request.endpoint and 'dashboard' in request.endpoint and request.endpoint != 'dashboard.admin_panel' %}class="active"{% endif %}>
+            📊 Dashboard
+          </a>
+          {% if current_user.is_admin %}
+          <a href="{{ url_for('admin.manage') }}"
+             id="nav-admin"
+             {% if request.endpoint and request.endpoint.startswith('admin.') %}class="active"{% endif %}
+             style="color: var(--pink);">
+            ⚙️ Admin
+          </a>
+          {% endif %}
+          <a href="{{ url_for('auth.logout') }}" id="nav-logout">Logout</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}"    id="nav-login">Login</a>
+          <a href="{{ url_for('auth.register') }}" id="nav-register">Register</a>
+        {% endif %}
+      </div>
+
+      {% if current_user.is_authenticated %}
+      <div class="navbar-user">
+        <a href="{{ url_for('dashboard.profile') }}" style="text-decoration: none; display: flex; align-items: center; gap: 8px;">
+          <div class="navbar-avatar" id="nav-avatar">
+            {{ current_user.username[0].upper() }}
+          </div>
+          <span style="font-size:0.9rem; color: var(--text-primary);">{{ current_user.username }}</span>
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </nav>
+
+  <!-- ── Flash Messages ───────────────────────────────────── -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-container" id="flash-container">
+      {% for category, message in messages %}
+      <div class="flash {{ category }}" role="alert">
+        <span>
+          {% if category == 'success' %}✅{% elif category == 'error' %}❌{% else %}ℹ️{% endif %}
+          {{ message }}
+        </span>
+        <button class="flash-close" onclick="this.parentElement.remove()" aria-label="Dismiss">✕</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- ── Main Content ─────────────────────────────────────── -->
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ── Footer ───────────────────────────────────────────── -->
+  <footer class="footer">
+    <p>🧠 LearnAI — AI-Based Interactive Learning Platform</p>
+  </footer>
+
+  <!-- ── Floating AI Chatbot ──────────────────────────────── -->
+  <div class="chat-widget" id="chat-widget">
+    <div class="chat-window" id="chat-window">
+      <div class="chat-header">
+        <span>🤖 AI Tutor</span>
+        <button class="chat-close" onclick="toggleChat()">✕</button>
+      </div>
+      <div class="chat-messages" id="chat-messages">
+        <div class="msg bot">Hi! Have a doubt? Ask me anything about computer science.</div>
+      </div>
+      <div class="chat-input">
+        <input type="text" id="chat-input-field" placeholder="Ask a question..." onkeypress="if(event.key === 'Enter') sendChatMessage()" />
+        <button onclick="sendChatMessage()">➤</button>
+      </div>
+    </div>
+    <button class="chat-btn" onclick="toggleChat()" id="chat-toggle-btn" data-chat-url="{{ url_for('learn.chat') }}">💬</button>
+  </div>
+
+  <!-- Auto-dismiss flash messages & Chatbot Logic -->
+  <script>
+    setTimeout(() => {
+      document.querySelectorAll('.flash').forEach(el => {
+        el.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 400);
+      });
+    }, 4000);
+
+    const chatWindow = document.getElementById('chat-window');
+    function toggleChat() {
+      chatWindow.classList.toggle('open');
+      if(chatWindow.classList.contains('open')) {
+        document.getElementById('chat-input-field').focus();
+      }
+    }
+
+    async function sendChatMessage() {
+      const input = document.getElementById('chat-input-field');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const messagesDiv = document.getElementById('chat-messages');
+      messagesDiv.innerHTML += `<div class="msg user">${text}</div>`;
+      input.value = '';
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+      // Add loading dots
+      const loaderId = 'loader-' + Date.now();
+      messagesDiv.innerHTML += `<div class="msg bot" id="${loaderId}">...</div>`;
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+      try {
+        const chatUrl = document.getElementById('chat-toggle-btn').getAttribute('data-chat-url');
+        const response = await fetch(chatUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: text })
+        });
+        const data = await response.json();
+        
+        document.getElementById(loaderId).remove();
+        if (data.reply) {
+          messagesDiv.innerHTML += `<div class="msg bot">${data.reply.replace(/\n/g, '<br/>')}</div>`;
+        } else {
+          messagesDiv.innerHTML += `<div class="msg bot" style="color:var(--danger)">Error: Could not get a response.</div>`;
+        }
+      } catch(err) {
+        document.getElementById(loaderId).remove();
+        messagesDiv.innerHTML += `<div class="msg bot" style="color:var(--danger)">Error: Connection failed.</div>`;
+      }
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+  </script>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

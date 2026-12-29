@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Leaderboard{% endblock %}
+
+{% block content %}
+<div class="container dashboard-wrap">
+  <div class="page-header" style="text-align: center; margin-bottom: 40px;">
+    <h1 style="font-size: 3rem; margin-bottom: 10px;">🏆 Global Leaderboard</h1>
+    <p style="margin: 0 auto;">See how you stack up against other learners! Ranked by total correct answers.</p>
+  </div>
+
+  <div class="card" style="max-width: 800px; margin: 0 auto; padding: 0; overflow: hidden;">
+    {% if leaderboard %}
+    <table class="recent-table" style="margin: 0;">
+      <thead>
+        <tr>
+          <th style="padding-left: 24px;">Rank</th>
+          <th>Learner</th>
+          <th>Total Questions</th>
+          <th>Correct Answers</th>
+          <th style="padding-right: 24px;">Accuracy</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in leaderboard %}
+        <tr {% if entry.username == current_user.username %}style="background-color: rgba(99,102,241,0.1);"{% endif %}>
+          <td style="padding-left: 24px; font-weight: bold; font-size: 1.1rem;">
+            {% if entry.rank == 1 %}🥇 1st
+            {% elif entry.rank == 2 %}🥈 2nd
+            {% elif entry.rank == 3 %}🥉 3rd
+            {% else %}#{{ entry.rank }}
+            {% endif %}
+          </td>
+          <td style="font-weight: 600;">
+            {{ entry.username }}
+            {% if entry.username == current_user.username %}
+              <span class="badge" style="background: var(--accent-light); margin-left: 8px;">You</span>
+            {% endif %}
+          </td>
+          <td style="color: var(--text-muted);">{{ entry.total }}</td>
+          <td style="color: var(--success); font-weight: bold;">{{ entry.correct }}</td>
+          <td style="padding-right: 24px;">
+            <div class="badge badge-{{ 'strong' if entry.accuracy >= 75 else ('average' if entry.accuracy >= 50 else 'weak') }}">
+              {{ entry.accuracy }}%
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="padding: 40px; text-align: center; color: var(--text-muted);">
+      No quiz data available yet. Start taking quizzes to get on the board!
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

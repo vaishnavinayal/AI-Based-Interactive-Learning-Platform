@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Quiz — {{ topic_name }}{% endblock %}
+
+{% block content %}
+<div class="container quiz-page-wrap">
+  <div class="page-header">
+    <div class="breadcrumb">
+      <a href="{{ url_for('learn.topics') }}">Topics</a>
+      <span>›</span>
+      <a href="{{ url_for('learn.explanation', topic_id=topic_id) }}">{{ topic_name }}</a>
+      <span>›</span>
+      <span>Quiz</span>
+    </div>
+    <h1>⚡ {{ topic_name }} Quiz</h1>
+    <p>Answer all {{ total }} questions. Use the arrows to navigate.</p>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="quiz-progress-bar-wrap">
+    <div class="quiz-progress-bar" id="quiz-progress" style="width: 10%;"></div>
+  </div>
+  <div class="quiz-meta">
+    <span id="q-counter">Question 1 of {{ total }}</span>
+    <span style="color: var(--accent-light);">Use ← → arrow keys to navigate</span>
+  </div>
+
+  <!-- Quiz form -->
+  <form method="POST" action="{{ url_for('quiz.submit_quiz', topic_id=topic_id) }}" id="quiz-form">
+    {% for question in questions %}
+    <div class="question-slide {% if loop.first %}active{% endif %}" id="question-{{ loop.index0 }}">
+      <div class="question-card">
+        <div class="subtopic-tag">🏷 {{ question.subtopic }}</div>
+        <div class="question-number">
+          Question {{ loop.index }} / {{ total }}
+        </div>
+        <div class="question-text">{{ question.question }}</div>
+
+        {% set qidx = loop.index0 %}
+        <div class="options-grid" id="options-{{ qidx }}">
+          {% for key, value in question.options.items() %}
+          <label class="option-label" id="opt-{{ qidx }}-{{ key }}-label">
+            <input
+              type="radio"
+              name="answer_{{ qidx }}"
+              value="{{ key }}"
+              id="opt-{{ qidx }}-{{ key }}"
+            />
+            <div class="option-key">{{ key }}</div>
+            <div class="option-text">{{ value }}</div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+
+    <!-- Navigation buttons -->
+    <div class="quiz-nav">
+      <button type="button" class="btn btn-ghost" id="btn-prev" style="display:none;">
+        ← Previous
+      </button>
+      <button type="button" class="btn btn-outline" id="btn-next">
+        Next →
+      </button>
+      <button type="submit" class="btn btn-primary btn-lg" id="btn-submit" style="display:none;">
+        Submit Quiz ✓
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Submit loading overlay -->
+<div class="loading-overlay" id="loading-overlay" style="display:none;">
+  <div class="spinner"></div>
+  <p class="loading-text">📊 Scoring your quiz…</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/quiz.js') }}"></script>
+{% endblock %}

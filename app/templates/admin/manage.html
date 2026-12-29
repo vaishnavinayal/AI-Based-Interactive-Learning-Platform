@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+{% block title %}Content Manager{% endblock %}
+
+{% block content %}
+<div class="container admin-wrap">
+
+  <!-- Header -->
+  <div class="page-header" style="margin-bottom: 28px;">
+    <div class="breadcrumb">
+      <a href="{{ url_for('dashboard.admin_panel') }}">Admin</a>
+      <span>›</span>
+      <span>Content Manager</span>
+    </div>
+    <h1>📁 Content Manager</h1>
+    <p>Upload PDFs, notes, and study materials for each topic. Students can download them from the topic page.</p>
+  </div>
+
+  <div class="admin-layout">
+
+    <!-- ── Sidebar: topic list ── -->
+    <aside class="admin-sidebar" id="admin-sidebar">
+      <div class="sidebar-title">Topics</div>
+      <ul class="sidebar-topic-list">
+        <li>
+          <a href="{{ url_for('admin.manage') }}"
+             class="sidebar-topic-link {% if not active_topic %}active{% endif %}"
+             id="sidebar-all">
+            📂 All Topics
+            <span class="sidebar-count">{{ counts.values() | sum }}</span>
+          </a>
+        </li>
+        {% for topic in topics %}
+        <li>
+          <a href="{{ url_for('admin.manage', topic_id=topic.id) }}"
+             class="sidebar-topic-link {% if active_topic == topic.id %}active{% endif %}"
+             id="sidebar-{{ topic.id }}">
+            {{ topic.icon }} {{ topic.name }}
+            <span class="sidebar-count">{{ counts[topic.id] }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+
+      <!-- User admin controls -->
+      <div class="sidebar-title" style="margin-top: 32px;">User Roles</div>
+      <div style="max-height: 280px; overflow-y: auto;">
+        {% for u in users %}
+        <div class="user-row" id="user-row-{{ u.id }}">
+          <div class="user-info">
+            <div class="user-avatar-sm">{{ u.username[0].upper() }}</div>
+            <div>
+              <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-primary);">
+                {{ u.username }}
+                {% if u.id == current_user.id %}
+                  <span style="color: var(--accent-light); font-size: 0.75rem;">(you)</span>
+                {% endif %}
+              </div>
+              <div style="font-size: 0.75rem; color: var(--text-muted);">
+                {% if u.is_admin %}🛡️ Admin{% else %}👤 Student{% endif %}
+              </div>
+            </div>
+          </div>
+          {% if u.id != current_user.id %}
+          <form method="POST" action="{{ url_for('admin.promote_user', user_id=u.id) }}" style="display:inline;">
+            <button type="submit" class="promote-btn {% if u.is_admin %}demote{% endif %}"
+                    title="{{ 'Revoke admin' if u.is_admin else 'Make admin' }}">
+              {{ '🔴' if u.is_admin else '🟢' }}
+            </button>
+          </form>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </aside>
+
+    <!-- ── Main content area ── -->
+    <main class="admin-main">
+
+      <!-- Upload card -->
+      {% if active_topic %}
+      {% set cur_topic = topic_map[active_topic] %}
+      <div class="upload-card" id="upload-card">
+        <div class="upload-card-header">
+          <span style="font-size: 1.5rem;">{{ cur_topic.icon }}</span>
+          <div>
+            <div style="font-weight: 700; font-size: 1rem; color: var(--text-primary);">
+              Upload to: {{ cur_topic.name }}
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">
+              PDF, DOCX, PPTX, TXT, MD, images — max 16 MB
+            </div>
+          </div>
+        </div>
+
+        <form method="POST"
+              action="{{ url_for('admin.upload', topic_id=active_topic) }}"
+              enctype="multipart/form-data"
+              id="upload-form">
+
+          <div class="upload-fields">
+            <div class="field-group">
+              <label for="up-title">Title *</label>
+              <input type="text" id="up-title" name="title"
+                     placeholder="e.g. Week 3 — Sorting Algorithms Notes"
+                     required class="admin-input" />
+            </div>
+
+            <div class="field-group">
+              <label for="up-desc">Description (optional)</label>
+              <textarea id="up-desc" name="description" rows="2"
+                        placeholder="Brief note about the file content…"
+                        class="admin-input admin-textarea"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label for="up-file">File *</label>
+              <div class="file-drop-zone" id="file-drop-zone" onclick="document.getElementById('up-file').click()">
+                <div class="drop-icon">☁️</div>
+                <div class="drop-text" id="drop-text">
+                  Click to browse or drag &amp; drop a file here
+                </div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 6px;">
+                  PDF · DOCX · PPTX · TXT · MD · PNG · JPG
+                </div>
+                <input type="file" id="up-file" name="file" required
+                       accept=".pdf,.txt,.md,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.gif,.webp"
+                       style="display:none;"
+                       onchange="onFileSelect(this)" />
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 12px; margin-top: 20px;">
+            <button type="submit" class="btn btn-primary" id="btn-upload-submit">
+              ⬆️ Upload Material
+            </button>
+          </div>
+        </form>
+      </div>
+      {% else %}
+      <div class="upload-hint" id="upload-hint">
+        <div style="font-size: 3rem; margin-bottom: 12px;">👈</div>
+        <p>Select a topic from the sidebar to upload materials or view existing ones.</p>
+      </div>
+      {% endif %}
+
+      <!-- Materials list -->
+      <div style="margin-top: 32px;" id="materials-section">
+        <div class="section-title">
+          📚 Uploaded Materials
+          <span style="color: var(--text-muted); font-size: 0.85rem; font-weight: 500;">
+            ({{ materials | length }} file{{ 's' if materials | length != 1 }})
+          </span>
+        </div>
+
+        {% if materials %}
+        <div class="materials-grid" id="materials-grid">
+          {% for mat in materials %}
+          <div class="material-card" id="mat-card-{{ mat.id }}">
+            <div class="mat-icon">{{ mat.icon }}</div>
+            <div class="mat-info">
+              <div class="mat-title">{{ mat.title }}</div>
+              <div class="mat-meta">
+                <span>{{ topic_map[mat.topic_id].icon }} {{ topic_map[mat.topic_id].name }}</span>
+                <span>·</span>
+                <span>{{ mat.file_type.upper() }}</span>
+                <span>·</span>
+                <span>{{ mat.size_display }}</span>
+                <span>·</span>
+                <span>{{ mat.uploaded_at.strftime('%b %d, %Y') }}</span>
+              </div>
+              {% if mat.description %}
+              <div class="mat-desc">{{ mat.description }}</div>
+              {% endif %}
+              <div style="font-size: 0.75rem; color: var(--text-muted);">
+                📎 {{ mat.original_filename }}
+              </div>
+            </div>
+            <div class="mat-actions">
+              <a href="{{ url_for('admin.view_material', material_id=mat.id) }}"
+                 target="_blank"
+                 class="btn btn-outline btn-sm"
+                 id="mat-view-{{ mat.id }}">
+                👁 View
+              </a>
+              <a href="{{ url_for('admin.download_material', material_id=mat.id) }}"
+                 class="btn btn-ghost btn-sm"
+                 id="mat-dl-{{ mat.id }}">
+                ⬇ Download
+              </a>
+              <form method="POST"
+                    action="{{ url_for('admin.delete_material', material_id=mat.id) }}"
+                    style="display:inline;"
+                    onsubmit="return confirm('Delete \'{{ mat.title }}\' permanently?')">
+                <button type="submit" class="btn btn-danger btn-sm" id="mat-del-{{ mat.id }}">
+                  🗑 Delete
+                </button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="no-data-msg" id="no-materials-msg">
+          <div class="icon">📭</div>
+          <p>
+            {% if active_topic %}
+              No materials uploaded for {{ topic_map[active_topic].name }} yet.
+              Use the upload form above to add the first one!
+            {% else %}
+              No materials uploaded yet. Select a topic and start uploading!
+            {% endif %}
+          </p>
+        </div>
+        {% endif %}
+      </div>
+
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // File drag-and-drop + file name preview
+  const zone = document.getElementById('file-drop-zone');
+  const dropText = document.getElementById('drop-text');
+
+  if (zone) {
+    zone.addEventListener('dragover', e => {
+      e.preventDefault();
+      zone.classList.add('dragging');
+    });
+    zone.addEventListener('dragleave', () => zone.classList.remove('dragging'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('dragging');
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        document.getElementById('up-file').files = e.dataTransfer.files;
+        onFileSelect({ files: e.dataTransfer.files });
+      }
+    });
+  }
+
+  function onFileSelect(input) {
+    const file = input.files[0];
+    if (!file || !dropText) return;
+    const kb = (file.size / 1024).toFixed(1);
+    const size = file.size > 1024*1024
+      ? `${(file.size/1024/1024).toFixed(1)} MB`
+      : `${kb} KB`;
+    dropText.textContent = `✅ ${file.name} (${size})`;
+    if (zone) zone.style.borderColor = 'var(--success)';
+  }
+</script>
+{% endblock %}
